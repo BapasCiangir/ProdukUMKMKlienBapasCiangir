@@ -46,19 +46,29 @@ button.red{background:#9b2c2c}button:disabled{opacity:.5;cursor:not-allowed}
 .body{padding:16px;display:flex;flex-direction:column;gap:6px;flex:1}
 .tag{font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);font-weight:700;align-self:flex-start}
 .card h3{margin:0;font-size:18px;color:var(--navy)}.price{font-weight:700;color:var(--navy);font-size:19px}
-.sm{font-size:13.5px;color:var(--m)}.card .body button{margin-top:auto}
+.sm{font-size:13.5px;color:var(--m)}
+.actions{margin-top:auto;padding-top:8px;display:flex;flex-direction:column;gap:8px}
+.actions button{width:100%}
+.mk{display:flex;gap:8px}
+.mk a{flex:1;text-align:center;padding:9px 6px;border-radius:4px;color:#fff;font-weight:600;font-size:14px;text-decoration:none;transition:.2s}
+.mk a:hover{filter:brightness(.9)}
+.mk a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.mk .tp{background:#03ac0e}.mk .sp{background:#ee4d2d}
 .msg{text-align:center;color:var(--m);padding:40px 0}
 .modal{position:fixed;inset:0;background:rgba(15,42,74,.6);display:none;align-items:center;justify-content:center;padding:14px;z-index:9}
 .modal.on{display:flex}.box{background:#fff;border-radius:6px;border-top:5px solid var(--gold);padding:24px;width:100%;max-width:480px;max-height:92vh;overflow:auto}
-.box.wide{max-width:880px}.box h2{margin-top:0;color:var(--navy)}label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px;font-weight:600}
+.box.wide{max-width:980px}.box h2{margin-top:0;color:var(--navy)}label{display:block;font-size:13px;color:var(--m);margin:10px 0 4px;font-weight:600}
 .row{display:flex;gap:10px}.row>*{flex:1}.acts{display:flex;gap:8px;margin-top:16px;justify-content:flex-end}
+.hint{font-size:12px;color:var(--m);margin-top:3px}
 table{width:100%;border-collapse:collapse;font-size:13px}th{background:var(--navy);color:#fff;font-weight:600}th,td{padding:9px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+td input.lnk{min-width:170px;font-size:12.5px;padding:7px 9px}
 .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.tabs button{background:#ece6d3;color:var(--navy)}.tabs button.on{background:var(--navy);color:#fff}
 .scroll{overflow-x:auto}
 footer{background:var(--navy);color:#b9c4d6;text-align:center;font-size:13.5px;padding:30px 20px;border-top:4px solid var(--gold);margin-top:30px}
 footer b{color:#fff;font-family:'Playfair Display',Georgia,serif;font-size:16px;display:block;margin-bottom:4px}
 footer a{color:var(--gold2);cursor:pointer}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;border-left:4px solid var(--gold);padding:10px 20px;border-radius:4px;display:none;z-index:99}
+@media (max-width:560px){.row{flex-direction:column;gap:0}}
 </style>
 </head>
 <body>
@@ -115,6 +125,9 @@ footer a{color:var(--gold2);cursor:pointer}
       <label>Deskripsi</label><textarea id="fDesk" rows="2"></textarea>
       <div class="row"><div><label>Nama Pelaku UMKM</label><input id="fPelaku"></div><div><label>WhatsApp Penjual</label><input id="fWa" placeholder="628xxxxxxxxxx"></div></div>
       <label>URL Foto (link Google Drive / gambar)</label><input id="fFoto">
+      <div class="row"><div><label>Link Tokopedia</label><input id="fTokped" type="url" placeholder="https://www.tokopedia.com/toko/produk"></div>
+        <div><label>Link Shopee</label><input id="fShopee" type="url" placeholder="https://shopee.co.id/produk"></div></div>
+      <div class="hint">Link marketplace bersifat opsional. Harus diawali https://</div>
       <div class="acts"><button onclick="tambah()">Simpan ke Spreadsheet</button></div>
     </div>
     <div id="p2" style="display:none" class="scroll"></div>
@@ -141,6 +154,11 @@ function fotoUrl(u){
   const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*id=)([\w-]+)/);
   if(m) return 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w600';
   return /^https?:\/\//.test(u) ? u : '';
+}
+/* Hanya terima link http/https (cegah javascript: dsb.) */
+function linkUrl(u){
+  u = String(u || '').trim();
+  return /^https?:\/\/\S+$/i.test(u) ? u : '';
 }
 async function get(params){
   const r = await fetch(API_URL + '?' + new URLSearchParams(params)); return r.json();
@@ -174,11 +192,15 @@ function render(){
   $('list').innerHTML = f.map(p => {
     const img = fotoUrl(p['URL Foto']);
     const habis = Number(p['Stok']) <= 0;
+    const tp = linkUrl(p['Link Tokopedia']), sp = linkUrl(p['Link Shopee']);
+    const mk = (tp || sp) ? `<div class="mk">${
+      tp ? `<a class="tp" href="${esc(tp)}" target="_blank" rel="noopener noreferrer">Tokopedia</a>` : ''}${
+      sp ? `<a class="sp" href="${esc(sp)}" target="_blank" rel="noopener noreferrer">Shopee</a>` : ''}</div>` : '';
     return `<div class="card"><div class="img">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.replaceWith('${EMO[p['Kategori']]||'📦'}')">` : (EMO[p['Kategori']]||'📦')}</div>
     <div class="body"><span class="tag">${esc(p['Kategori'])}</span><h3>${esc(p['Nama Produk'])}</h3>
     <div class="price">${rp(p['Harga (Rp)'])}</div><div class="sm">${esc(p['Deskripsi'])}</div>
     <div class="sm">Oleh: ${esc(p['Pelaku UMKM'])} · Stok: ${esc(p['Stok'])}</div>
-    <button ${habis?'disabled':''} onclick="buka('${esc(p['ID'])}')">${habis?'Stok Habis':'Pesan'}</button></div></div>`;
+    <div class="actions"><button ${habis?'disabled':''} onclick="buka('${esc(p['ID'])}')">${habis?'Stok Habis':'Pesan'}</button>${mk}</div></div></div>`;
   }).join('');
 }
 $('q').oninput = render; $('kat').onchange = render;
@@ -221,21 +243,26 @@ function tab(n){
 async function tambah(){
   if(!$('fNama').value.trim() || !$('fHarga').value) return alert('Nama dan harga wajib diisi');
   const r = await post('tambah_produk', {nama:$('fNama').value, kategori:$('fKat').value, harga:$('fHarga').value,
-    stok:$('fStok').value, deskripsi:$('fDesk').value, pelaku:$('fPelaku').value, wa:$('fWa').value, foto:$('fFoto').value}, PIN);
+    stok:$('fStok').value, deskripsi:$('fDesk').value, pelaku:$('fPelaku').value, wa:$('fWa').value, foto:$('fFoto').value,
+    tokopedia:$('fTokped').value, shopee:$('fShopee').value}, PIN);
   if(!r.ok) return alert(r.error);
-  toast('Tersimpan: ' + r.id); ['fNama','fHarga','fDesk','fPelaku','fWa','fFoto'].forEach(i => $(i).value = ''); load();
+  toast('Tersimpan: ' + r.id); ['fNama','fHarga','fDesk','fPelaku','fWa','fFoto','fTokped','fShopee'].forEach(i => $(i).value = ''); load();
 }
 async function adminProduk(){
   $('p2').textContent = 'Memuat...';
   const r = await get({action:'admin_produk', pin:PIN}); if(!r.ok) return $('p2').textContent = r.error;
-  $('p2').innerHTML = '<table><tr><th>ID</th><th>Produk</th><th>Harga</th><th>Stok</th><th>Status</th><th></th></tr>' +
+  $('p2').innerHTML = '<table><tr><th>ID</th><th>Produk</th><th>Harga</th><th>Stok</th><th>Link Tokopedia</th><th>Link Shopee</th><th>Status</th><th></th></tr>' +
     r.data.map(p => `<tr><td>${esc(p['ID'])}</td><td>${esc(p['Nama Produk'])}</td><td>${rp(p['Harga (Rp)'])}</td>
     <td><input type="number" value="${esc(p['Stok'])}" style="width:70px" onchange="ubah('ubah_stok',{id:'${esc(p['ID'])}',stok:this.value})"></td>
+    <td><input class="lnk" type="url" value="${esc(p['Link Tokopedia'])}" placeholder="https://..." onchange="ubah('ubah_link',{id:'${esc(p['ID'])}',kolom:'tokopedia',url:this.value},adminProduk)"></td>
+    <td><input class="lnk" type="url" value="${esc(p['Link Shopee'])}" placeholder="https://..." onchange="ubah('ubah_link',{id:'${esc(p['ID'])}',kolom:'shopee',url:this.value},adminProduk)"></td>
     <td><button class="sec" onclick="ubah('ubah_status_produk',{id:'${esc(p['ID'])}',status:'${p['Status']==='Aktif'?'Nonaktif':'Aktif'}'},adminProduk)">${esc(p['Status'])}</button></td>
     <td><button class="red" onclick="hapus('${esc(p['ID'])}')">Hapus</button></td></tr>`).join('') + '</table>';
 }
 async function ubah(a, d, cb){
-  const r = await post(a, d, PIN); if(!r.ok) return alert(r.error); toast('Tersimpan'); if(cb) cb(); load();
+  const r = await post(a, d, PIN);
+  if(!r.ok){ alert(r.error); if(cb) cb(); return; }
+  toast('Tersimpan'); if(cb) cb(); load();
 }
 async function hapus(id){ if(confirm('Hapus produk ' + id + '?')) ubah('hapus_produk', {id}, adminProduk); }
 async function adminPesanan(){
@@ -244,7 +271,7 @@ async function adminPesanan(){
   if(!r.data.length) return $('p3').textContent = 'Belum ada pesanan.';
   $('p3').innerHTML = '<table><tr><th>ID</th><th>Waktu</th><th>Produk</th><th>Pemesan</th><th>Total</th><th>Status</th></tr>' +
     r.data.map(o => `<tr><td>${esc(o['ID Pesanan'])}</td><td>${esc(o['Waktu'])}</td><td>${esc(o['Nama Produk'])} ×${esc(o['Jumlah'])}</td>
-    <td>${esc(o['Nama Pemesan'])}<br><a href="https://wa.me/${esc(o['WhatsApp'])}" target="_blank">${esc(o['WhatsApp'])}</a><br><span class="sm">${esc(o['Alamat'])}</span></td>
+    <td>${esc(o['Nama Pemesan'])}<br><a href="https://wa.me/${esc(o['WhatsApp'])}" target="_blank" rel="noopener noreferrer">${esc(o['WhatsApp'])}</a><br><span class="sm">${esc(o['Alamat'])}</span></td>
     <td>${rp(o['Total (Rp)'])}</td><td><select onchange="ubah('ubah_status_pesanan',{id:'${esc(o['ID Pesanan'])}',status:this.value})">
     ${['Baru','Diproses','Selesai','Dibatalkan'].map(s => `<option ${s===o['Status']?'selected':''}>${s}</option>`).join('')}</select></td></tr>`).join('') + '</table>';
 }
