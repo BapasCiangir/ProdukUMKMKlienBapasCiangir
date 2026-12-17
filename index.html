@@ -33,20 +33,25 @@ h1,h2,h3{font-family:'Playfair Display',Georgia,'Times New Roman',serif}
 .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px;background:#fff;border:1px solid var(--bd);padding:12px;border-radius:6px}
 input,select,textarea,button{font:inherit}
 input,select,textarea{padding:10px 12px;border:1px solid #c9c3b2;border-radius:4px;background:#fff;width:100%}
+textarea{resize:vertical}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:0;border-color:var(--gold)}
 .bar input{flex:2;min-width:200px}.bar select{flex:1;min-width:140px}
 button{cursor:pointer;border:0;border-radius:4px;padding:10px 18px;background:var(--navy);color:#fff;font-weight:600;letter-spacing:.03em;transition:.2s}
 button:hover{background:var(--navy2)}button.sec{background:#ece6d3;color:var(--navy)}button.sec:hover{background:var(--gold2)}
 button.red{background:#9b2c2c}button:disabled{opacity:.5;cursor:not-allowed}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:20px}
-.card{background:var(--c);border:1px solid var(--bd);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;transition:.25s;box-shadow:0 2px 6px rgba(15,42,74,.06)}
+.card{background:var(--c);border:1px solid var(--bd);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;min-width:0;transition:.25s;box-shadow:0 2px 6px rgba(15,42,74,.06)}
 .card:hover{transform:translateY(-4px);box-shadow:0 14px 28px rgba(15,42,74,.16);border-color:var(--gold)}
 .img{height:178px;background:linear-gradient(135deg,#ece6d3,#f8f5ec);display:flex;align-items:center;justify-content:center;font-size:56px;border-bottom:3px solid var(--gold)}
 .img img{width:100%;height:100%;object-fit:cover}
-.body{padding:16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.body{padding:16px;display:flex;flex-direction:column;gap:6px;flex:1;overflow-wrap:anywhere}
 .tag{font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--gold);font-weight:700;align-self:flex-start}
 .card h3{margin:0;font-size:18px;color:var(--navy)}.price{font-weight:700;color:var(--navy);font-size:19px}
 .sm{font-size:13.5px;color:var(--m)}
+.desk{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}
+.body .more{align-self:flex-start;background:none;color:var(--navy);padding:0;font-size:13.5px;text-decoration:underline}
+.body .more:hover{color:var(--gold)}
+#dText{white-space:pre-line;overflow-wrap:anywhere}
 .actions{margin-top:auto;padding-top:8px;display:flex;flex-direction:column;gap:8px}
 .actions button{width:100%}
 .mk{display:flex;gap:8px}
@@ -97,6 +102,13 @@ footer a{color:var(--gold2);cursor:pointer}
 </div>
 <footer><img class="flogo" src="logo-kemenimipas.png" alt="" onerror="this.remove()"><b>Bapas Ciangir</b>Program Pembimbingan Kemandirian Klien Pemasyarakatan<br>© <span id="yr"></span> Bapas Ciangir · <a onclick="openAdmin()">Login Admin</a></footer>
 
+<!-- Modal keterangan -->
+<div class="modal" id="mDesk"><div class="box">
+  <h2 id="dNama"></h2>
+  <p id="dText"></p>
+  <div class="acts"><button onclick="closeM('mDesk')">Tutup</button></div>
+</div></div>
+
 <!-- Modal pesan -->
 <div class="modal" id="mOrder"><div class="box">
   <h2>Pesan Produk</h2>
@@ -122,7 +134,7 @@ footer a{color:var(--gold2);cursor:pointer}
       <div class="row"><div><label>Nama Produk *</label><input id="fNama"></div><div><label>Kategori</label>
         <select id="fKat"><option>Makanan</option><option>Minuman</option><option>Kerajinan</option><option>Pertanian</option><option>Jasa</option><option>Lainnya</option></select></div></div>
       <div class="row"><div><label>Harga (Rp) *</label><input type="number" id="fHarga" min="0"></div><div><label>Stok</label><input type="number" id="fStok" min="0" value="10"></div></div>
-      <label>Deskripsi</label><textarea id="fDesk" rows="2"></textarea>
+      <label>Deskripsi</label><textarea id="fDesk" rows="4"></textarea>
       <div class="row"><div><label>Nama Pelaku UMKM</label><input id="fPelaku"></div><div><label>WhatsApp Penjual</label><input id="fWa" placeholder="628xxxxxxxxxx"></div></div>
       <label>URL Foto (link Google Drive / gambar)</label><input id="fFoto">
       <div class="row"><div><label>Link Tokopedia</label><input id="fTokped" type="url" placeholder="https://www.tokopedia.com/toko/produk"></div>
@@ -198,12 +210,28 @@ function render(){
       sp ? `<a class="sp" href="${esc(sp)}" target="_blank" rel="noopener noreferrer">Shopee</a>` : ''}</div>` : '';
     return `<div class="card"><div class="img">${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.replaceWith('${EMO[p['Kategori']]||'📦'}')">` : (EMO[p['Kategori']]||'📦')}</div>
     <div class="body"><span class="tag">${esc(p['Kategori'])}</span><h3>${esc(p['Nama Produk'])}</h3>
-    <div class="price">${rp(p['Harga (Rp)'])}</div><div class="sm">${esc(p['Deskripsi'])}</div>
+    <div class="price">${rp(p['Harga (Rp)'])}</div><div class="sm desk">${esc(p['Deskripsi'])}</div>
+    <button class="more" hidden onclick="detail('${esc(p['ID'])}')">Baca selengkapnya</button>
     <div class="sm">Oleh: ${esc(p['Pelaku UMKM'])} · Stok: ${esc(p['Stok'])}</div>
     <div class="actions"><button ${habis?'disabled':''} onclick="buka('${esc(p['ID'])}')">${habis?'Stok Habis':'Pesan'}</button>${mk}</div></div></div>`;
   }).join('');
+  cekPanjang();
+}
+/* Tombol "Baca selengkapnya" hanya muncul jika keterangan terpotong */
+function cekPanjang(){
+  document.querySelectorAll('.desk').forEach(d => {
+    d.nextElementSibling.hidden = d.scrollHeight <= d.clientHeight + 1;
+  });
+}
+function detail(id){
+  const p = PRODUK.find(x => String(x['ID']) === id); if(!p) return;
+  $('dNama').textContent = p['Nama Produk'];
+  $('dText').textContent = p['Deskripsi'];
+  $('mDesk').classList.add('on');
 }
 $('q').oninput = render; $('kat').onchange = render;
+window.addEventListener('resize', cekPanjang);
+document.fonts.ready.then(cekPanjang);
 
 /* ---------- Pesan ---------- */
 function buka(id){
